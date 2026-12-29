@@ -1,0 +1,30 @@
+name: build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  system-info:
+    name: System info (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Print system info
+        shell: bash
+        run: |
+          echo "Runner OS: $RUNNER_OS"
+          echo "Runner name: $RUNNER_NAME"
+          echo "Runner arch: $RUNNER_ARCH"
+          echo "--- uname ---"
+          uname -a || true
+          echo "--- OS details ---"
+          if [ "$RUNNER_OS" = "Linux" ]; then cat /etc/os-release || true; fi
+          if [ "$RUNNER_OS" = "macOS" ]; then sw_vers || true; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then systeminfo | head -n 30 || true; fi
+          echo "--- CPU / memory (best effort) ---"
+          nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo "CPU count unavailable"
+          free -h 2>/dev/null || vm_stat 2>/dev/null | head -n 10 || echo "Memory info unavailable"
+          echo "Done on $RUNNER_OS"
